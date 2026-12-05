@@ -1,0 +1,19 @@
+#!/bin/bash
+
+. ../aoc2026.sh # import utils.histogram_getmax()
+
+declare counts=()
+while read n; do
+  ((counts[n]++)) ||:
+done <input
+
+echo $(<input)
+acc=1
+for c in {1..3}; do
+  utils.histogram_getmax counts
+  ((acc*=res1)) ||:
+  echo $res1 $res2
+  unset counts[$res1]
+done
+
+echo $acc
