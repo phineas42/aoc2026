@@ -3,6 +3,20 @@
 
 set -euo pipefail
 
+# Read tokens from stdin and write frequency histogram
+# Input:
+#   - name of variable for saving histogram
+#   - tokens on stdin
+# Output:
+#   None (histogram is written to named variable)
+function utils.histogram_read() {
+  local -n _histogram=$1
+  local n
+  while read n; do
+    ((_histogram[n]++)) ||:
+  done
+}
+
 # Find the max from a histogram
 # Input: Histogram (associative array reference passed by name)
 #        keys are strings
@@ -11,14 +25,14 @@ set -euo pipefail
 #   res1=key name for highest value in histogram. first one in the event of a tie
 #   res2=key value for highest value in histogram.
 function utils.histogram_getmax() {
-  local -n histogram=$1
+  local -n _histogram=$1
   local maxkey
   local maxcount
   local key val
 
-  for key in "${!histogram[@]}"; do
-    let val=${histogram[$key]}
-    if [[ ! -v maxkey ]] || ((maxkey < key)); then
+  for key in "${!_histogram[@]}"; do
+    let val=${_histogram[$key]}
+    if [[ ! -v maxkey ]] || ((maxcount < val)); then
       maxkey=$key   ||:
       let maxcount=$val
     fi
