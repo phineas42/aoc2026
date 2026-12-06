@@ -1,2 +1,0 @@
-#!/usr/bin/env bash
-echo $( sort input | uniq -c | sort | tail -n 3 | awk '{print $2}') | tr \  \* | bc

@@ -9,6 +9,7 @@ set -euo pipefail
 #   - tokens on stdin
 # Output:
 #   None (histogram is written to named variable)
+# Callers: 1.1, 1.2
 function utils.histogram_read() {
   local -n _histogram=$1
   local n
@@ -24,6 +25,7 @@ function utils.histogram_read() {
 # Output:
 #   res1=key name for highest value in histogram. first one in the event of a tie
 #   res2=key value for highest value in histogram.
+# Callers: 1.1
 function utils.histogram_getmax() {
   local -n _histogram=$1
   local maxkey
@@ -49,6 +51,7 @@ function utils.histogram_getmax() {
 # Output:
 #   res1=key name for highest value in histogram. first one in the event of a tie
 #   res2=key value for highest value in histogram.
+# Callers: 1.2
 function utils.histogram_getmin() {
   local -n _histogram=$1
   local minkey
