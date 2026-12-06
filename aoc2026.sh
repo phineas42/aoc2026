@@ -41,3 +41,28 @@ function utils.histogram_getmax() {
   res1=$maxkey
   res2=$maxcount
 }
+
+# Find the min from a histogram
+# Input: Histogram (associative array reference passed by name)
+#        keys are strings
+#        values are integers
+# Output:
+#   res1=key name for highest value in histogram. first one in the event of a tie
+#   res2=key value for highest value in histogram.
+function utils.histogram_getmin() {
+  local -n _histogram=$1
+  local minkey
+  local mincount
+  local key val
+
+  for key in "${!_histogram[@]}"; do
+    let val=${_histogram[$key]}
+    if [[ ! -v minkey ]] || ((mincount > val)); then
+      minkey=$key   ||:
+      let mincount=$val
+    fi
+  done
+
+  res1=$minkey
+  res2=$mincount
+}
