@@ -129,3 +129,89 @@ function utils.array_indexof() {
   let res1=-1
   return
 }
+
+# Find index of character in string starting at index
+# Input:
+#   string
+#   character to find
+#   optional starting index
+# Output:
+#   res1= first index of char, or -1 if not found
+# Callers:
+#   3.1
+function utils.string_indexof() {
+  declare string=$1
+  declare e=$2
+  local strlen i=${3:-0}
+  let strlen=${#string} ||:
+  for ((;i<strlen;i++)); do
+    if [[ $e == ${string:$i:1} ]]; then
+      let res1=$i ||:
+      return
+    fi
+  done
+  let res1=-1
+  return
+}
+
+
+
+# Read all lines, characters into a grid
+# Input: Grid (array reference passed by name)
+#        lines of character string on stdin
+# Output:
+#   none (Grid is modified)
+function utils.grid_readlines() {
+  local varname=$1
+  declare -p "$varname" &>/dev/null || declare -ga "$varname"
+  local -n _grid="$varname"
+  _grid=()
+  readarray _grid
+}
+
+# Get character from grid at coordinates
+# Input:
+#   grid name reference
+#   x coordinate (column)
+#   y coordinate (row)
+# Output:
+#   res1=character
+# Callers:
+#   utils.grid_indexof, 3.1
+function utils.grid_get() {
+  local -n _grid_get_grid=$1
+  local x=$2
+  local y=$3
+  local row=${_grid_get_grid[$y]}
+  local cell=${row:$x:1}
+  res1=$cell
+}
+
+# Search the grid for a character along a diagonal line
+# Input
+#   grid name reference
+#   character to find
+#   starting x coordinate
+#   starting y coordinate
+# Output:
+#   res1=found x coordinate, or -1 if not found
+#   res2=found y coordinate
+#   res3=linear offset of found location from start location
+function utils.grid_indexof() {
+  local -n _grid=$1
+  local e=$2
+  local start_x=${3:-0}
+  local start_y=${4:-0}
+  local y x c
+  for ((y=start_y,x=start_x; y<${#_grid[@]} && x<${#_grid}; y++, x++)); do
+    utils.grid_get _grid $x $y
+    if [[ $res1 == $e ]]; then
+      res1=$x
+      res2=$y
+      res3=$((x-start_x))
+      return
+    fi
+  done
+  res1=-1
+  return
+}
