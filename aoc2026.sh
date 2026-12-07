@@ -2,6 +2,7 @@
 #
 
 set -euo pipefail
+trap 'echo >&2 "Error - exited with status $? at line $LINENO"' ERR
 
 # Read tokens from stdin and write frequency histogram
 # Input:
@@ -43,7 +44,6 @@ function utils.histogram_getmax() {
 
   res1=$maxkey
   res2=$maxcount
-  return $res1
 }
 
 # Find the min from a histogram
@@ -70,5 +70,4 @@ function utils.histogram_getmin() {
 
   res1=$minkey
   res2=$mincount
-  return $res1
 }
