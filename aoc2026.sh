@@ -71,3 +71,41 @@ function utils.histogram_getmin() {
   res1=$minkey
   res2=$mincount
 }
+
+
+
+# Read all characters into an array
+# Input: Array (array reference passed by name)
+#        character string on stdin
+# Output:
+#   none (Array is modified)
+# Callers: 2.1
+function utils.readchars() {
+  declare -n _chars=$1
+  while read -rn1 char; do
+    _chars+=($char)
+  done
+}
+
+# Find index of element in array starting at index
+# Input:
+#   element to find
+#   array name
+#   optional starting index
+# Output:
+#   res1= first index of element, or -1 if not found
+# Callers: 2.1
+function utils.array_indexof() {
+  declare e=$1
+  declare -n _array=$2
+  local c arraylen i=${3:-0}
+  let arraylen=${#_array[@]} ||:
+  for ((;i<arraylen;i++)); do
+    if [[ $e == ${_array[$i]} ]]; then
+      let res1=$i ||:
+      return
+    fi
+  done
+  let res1=-1
+  return
+}

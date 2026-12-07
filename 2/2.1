@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+
+. ../aoc2026.sh
+
+utils.readchars chars <2.input
+set -x
+declare -a course=(r o y g b v)
+let epoch=0 ||:
+let pos=0 ||:
+for char in ${chars[@]}; do
+  utils.array_indexof $char course
+  if ((pos >= res1)); then
+    ((++epoch))
+  fi
+  let pos=$res1 ||:
+done
+echo Distance traveled: $((epoch * ${#course[@]} + pos))
