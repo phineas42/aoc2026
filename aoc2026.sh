@@ -11,12 +11,14 @@ trap 'echo >&2 "Error - exited with status $? at line $LINENO"' ERR
 # Output:
 #   None (histogram is written to named variable)
 # Callers: 1.1, 1.2
-function utils.histogram_fromlines() {
-  local -n _histogram=$1
+function utils.histogram_readlines() {
+  local varname=$1
+  declare -p "$varname" &>/dev/null || declare -gA "$varname"
+  local -n _histogram="$varname"
   _histogram=()
   local n
   while read n; do
-    ((_histogram[n]++)) ||:
+    ((_histogram[$n]++)) ||:
   done
 }
 
