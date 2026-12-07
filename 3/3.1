@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+
+. ../aoc2026.sh
+
+utils.grid_readlines grid <3.input
+
+declare -i square_count=0 ||:
+
+# Find a candidate upper-left corner row-by-row
+for ((y=0;y<${#grid[@]};y++)); do
+  offset_x=0
+  while true; do
+    utils.string_indexof ${grid[$y]} \# $offset_x
+    if ((res1>-1)); then
+      # A candidate upper-left corner has been selected
+      ((ul_x=res1)) ||:
+      ((ul_y=y)) ||:
+      # Search diagonally from ul to find candidate lr points in grid
+      offset=1
+      while true; do
+        utils.grid_indexof grid \# $((ul_x + $offset)) $((ul_y + $offset))
+        if ((res1>-1)); then
+          ((lr_x=$res1)) ||:
+          ((lr_y=$res2)) ||:
+          ((size=1+$offset+$res3))
+          # ul and lr are now found ... check ur and ul
+          utils.grid_get grid $lr_x $ul_y # fetch upper-right
+          if [[ $res1 == \# ]]; then
+            utils.grid_get grid $ul_x $lr_y # fetch lower-left
+            if [[ $res1 == \# ]]; then
+              ((++square_count))
+              # square of size $size found at $ul_x $ul_y
+            fi
+          fi
+          offset=$size
+        else
+          break
+        fi
+      done
+      ((offset_x=$ul_x+1))
+    else
+      break
+    fi
+  done
+done
+echo "Square count: $square_count"
