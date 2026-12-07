@@ -112,15 +112,15 @@ function utils.array_readchars() {
 
 # Find index of element in array starting at index
 # Input:
-#   element to find
 #   array name
+#   element to find
 #   optional starting index
 # Output:
 #   res1= first index of element, or -1 if not found
 # Callers: 2.1
 function utils.array_indexof() {
-  declare e=$1
-  declare -n _array=$2
+  declare -n _array=$1
+  declare e=$2
   local c arraylen i=${3:-0}
   let arraylen=${#_array[@]} ||:
   for ((;i<arraylen;i++)); do
