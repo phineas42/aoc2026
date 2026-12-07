@@ -11,7 +11,7 @@ trap 'echo >&2 "Error - exited with status $? at line $LINENO"' ERR
 # Output:
 #   None (histogram is written to named variable)
 # Callers: 1.1, 1.2
-function utils.histogram_read() {
+function utils.histogram_fromlines() {
   local -n _histogram=$1
   _histogram=()
   local n
