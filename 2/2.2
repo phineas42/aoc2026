@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+
+. ../aoc2026.sh
+utils.histogram_readstring histogram <2.input
+declare -a course=(r o y g b v)
+declare -a order=(0 5 4 3 2 1)
+declare -i posi=0 d=0 freq i
+for i in ${order[@]}; do
+  cell=${course[i]}
+  ((freq=histogram[$cell])) ||:
+  if ((freq > 0)); then
+    ((d += 6 * freq + i - posi)) ||:
+    if ((i>posi)); then
+      #no wraparound
+      ((d=d-6)) ||:
+    fi
+    posi=i ||:
+  fi
+done
+echo Distance traveled: $d

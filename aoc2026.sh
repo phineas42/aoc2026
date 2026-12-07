@@ -22,6 +22,25 @@ function utils.histogram_readlines() {
   done
 }
 
+# Read tokens from stdin and write frequency histogram
+# Input:
+#   - name of variable for saving histogram
+#   - string on stdin (each character is a token)
+# Output:
+#   None (histogram is written to named variable)
+# Callers: 2.2
+function utils.histogram_readstring() {
+  local varname=$1
+  declare -p "$varname" &>/dev/null || declare -gA "$varname"
+  local -n _histogram="$varname"
+  _histogram=()
+  local n
+  utils.array_readchars chars
+  for n in ${chars[@]}; do
+    ((_histogram[$n]++)) ||:
+  done
+}
+
 # Find the max from a histogram
 # Input: Histogram (associative array reference passed by name)
 #        keys are strings
@@ -74,16 +93,18 @@ function utils.histogram_getmin() {
   res2=$mincount
 }
 
-
-
 # Read all characters into an array
 # Input: Array (array reference passed by name)
 #        character string on stdin
 # Output:
 #   none (Array is modified)
-# Callers: 2.1
-function utils.readchars() {
-  declare -n _chars=$1
+# Callers: 2.1, utils.histogram_readstring
+function utils.array_readchars() {
+  local varname=$1
+  declare -p "$varname" &>/dev/null || declare -ga "$varname"
+  local -n _chars="$varname"
+  _chars=()
+  local char
   while read -rn1 char; do
     _chars+=($char)
   done
