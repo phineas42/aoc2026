@@ -12,6 +12,7 @@ set -euo pipefail
 # Callers: 1.1, 1.2
 function utils.histogram_read() {
   local -n _histogram=$1
+  _histogram=()
   local n
   while read n; do
     ((_histogram[n]++)) ||:
@@ -42,6 +43,7 @@ function utils.histogram_getmax() {
 
   res1=$maxkey
   res2=$maxcount
+  return $res1
 }
 
 # Find the min from a histogram
@@ -68,4 +70,5 @@ function utils.histogram_getmin() {
 
   res1=$minkey
   res2=$mincount
+  return $res1
 }
