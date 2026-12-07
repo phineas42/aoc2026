@@ -35,6 +35,7 @@ function utils.histogram_readstring() {
   local -n _histogram="$varname"
   _histogram=()
   local n
+  local -a chars
   utils.array_readchars chars
   for n in ${chars[@]}; do
     ((_histogram[$n]++)) ||:
@@ -51,9 +52,7 @@ function utils.histogram_readstring() {
 # Callers: 1.1
 function utils.histogram_getmax() {
   local -n _histogram=$1
-  local maxkey
-  local maxcount
-  local key val
+  local maxkey maxcount key val
 
   for key in "${!_histogram[@]}"; do
     let val=${_histogram[$key]}
@@ -77,9 +76,7 @@ function utils.histogram_getmax() {
 # Callers: 1.2
 function utils.histogram_getmin() {
   local -n _histogram=$1
-  local minkey
-  local mincount
-  local key val
+  local minkey mincount key val
 
   for key in "${!_histogram[@]}"; do
     let val=${_histogram[$key]}
@@ -121,7 +118,7 @@ function utils.array_readchars() {
 function utils.array_indexof() {
   declare -n _array=$1
   declare e=$2
-  local c arraylen i=${3:-0}
+  local arraylen i=${3:-0}
   let arraylen=${#_array[@]} ||:
   for ((;i<arraylen;i++)); do
     if [[ $e == ${_array[$i]} ]]; then
