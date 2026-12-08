@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+
+. ../aoc2026.sh
+
+utils.grid_readlines grid <3.input
+
+declare -i square_count=0 ||:
+
+declare -i corner1_x corner1_y corner2_x corner2_y corner3_x corner3_y corner4_x corner4_y
+declare -i skip delta_u delta_v
+
+# This is a generator
+while utils.grid_findnext "outer_grid" grid \#; do
+  let corner1_x=res1 corner1_y=res2 skip=1 ||:
+  echo outer $corner1_x,$corner1_y
+  # This is a different generator (skip first cell, since we want matches corresponding to it)
+  while utils.grid_findnext "inner_grid" grid \# $corner1_x $corner1_y; do
+    if ((skip > 0)); then
+      ((skip--)) ||:
+      continue
+    fi
+    let corner2_x=res1 corner2_y=res2 ||:
+
+    # This test reduces results to just grid-aligned
+    if ((corner2_y != corner1_y)); then
+      continue
+    fi
+    let delta_u=$((corner2_x - corner1_x)) delta_v=$((corner2_y - corner1_y)) ||:
+    let corner3_x=$((corner2_x - delta_v)) corner3_y=$((corner2_y + delta_u)) ||:
+    utils.grid_get grid $corner3_x $corner3_y
+    if [[ $res1 == \# ]]; then
+      let corner4_x=$((corner3_x - delta_u)) corner4_y=$((corner3_y - delta_v)) ||:
+      utils.grid_get grid $corner4_x $corner4_y
+      if [[ $res1 == \# ]]; then
+        # square detected
+        ((++square_count))
+      fi
+    fi
+  done
+done
+echo "Square count: $square_count"

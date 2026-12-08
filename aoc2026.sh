@@ -215,3 +215,104 @@ function utils.grid_indexof() {
   res1=-1
   return
 }
+
+# find a character in a [sub-]grid
+# return coord or -1
+function utils.grid_find() {
+  local -n _grid=$1
+  local e=$2
+  # subgrid_x_offset sets an upper-left bound (inclusive)
+  local -i subgrid_x_offset=${3:- 0}
+  local -i subgrid_y_offset=${4:- 0}
+  # Given a coordinate for start_after, generate the next match after that one
+  local -i start_after_x=${5:- -1}
+  local -i start_after_y=${6:- -1}
+
+  local -i lx ly
+  if ((start_after_y >= 0)); then
+    ly=$start_after_y
+    start_after_y=0
+  else
+    ly=$subgrid_y_offset
+  fi
+  for ((; ly<${#_grid[@]}; ly++)); do
+    if ((start_after_x >= 0)); then
+      lx=$((start_after_x+1))
+      start_after_x=0 # only start_after_x one time
+    else
+      lx=$subgrid_x_offset
+    fi
+    for ((; lx<${#_grid}; lx++)); do
+      utils.grid_get _grid lx ly
+      if [[ $res1 == $e ]]; then
+        res1=$lx
+        res2=$ly
+        return
+      fi
+    done
+  done
+  res1=-1
+  return
+}
+
+function utils.cache_set() {
+  local _cache_key=_cache_$1
+  declare -p "$_cache_key" &>/dev/null || declare -ga "$_cache_key"
+  local -n _cache_line="$_cache_key"
+  shift
+  _cache_line=("${@:1}")
+}
+
+function utils.cache_get() {
+  local _cache_key=_cache_$1
+  if declare -p "$_cache_key" &>/dev/null; then
+    local -n _cache_line="$_cache_key"
+    declare -ga cache=("${_cache_line[@]}")
+    return 0
+  else
+    return 1
+  fi
+}
+
+function utils.cache_clear() {
+  local _cache_key=_cache_$1
+  if declare -p "$_cache_key" &>/dev/null; then
+    unset -v "$_cache_key"
+    return
+  else
+    return 1
+  fi
+}
+
+# invocation: while utils.grid_findnext "inner_grid" grid \# $corner_x $corner_y; do
+# find a character in a [sub-]grid
+# return coord or -1
+function utils.grid_findnext() {
+  local generator_name=$1
+  local -n _grid=$2
+  local e=$3
+  # subgrid_x_offset sets an upper-left bound (inclusive)
+  local -i subgrid_x_offset=${4:- 0} subgrid_y_offset=${5:- 0}
+  local -i lx ly resume_x resume_y
+  local cache_key=grid_findnext_${generator_name}
+  if utils.cache_get ${cache_key}; then
+    let resume_x=cache[0]+1 resume_y=cache[1] ||:
+  else
+    let resume_x=-1 resume_y=-1 ||:
+  fi
+  for ((ly = resume_y >= 0 ? resume_y : subgrid_y_offset; ly<${#_grid[@]}; ly++)); do
+    let resume_y=0 ||:
+    for ((lx = resume_x >= 0 ? resume_x : subgrid_x_offset; lx<${#_grid}; lx++)); do
+      let resume_x=0 ||:
+      utils.grid_get _grid lx ly
+      if [[ $res1 == $e ]]; then
+        res1=$lx
+        res2=$ly
+        utils.cache_set ${cache_key} $lx $ly
+        return 0
+      fi
+    done
+  done
+  utils.cache_clear ${cache_key}
+  return -1
+}
