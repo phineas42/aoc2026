@@ -155,18 +155,30 @@ function utils.string_indexof() {
 }
 
 
+# Grid:
+# =(width height @data)
 
 # Read all lines, characters into a grid
 # Input: Grid (array reference passed by name)
 #        lines of character string on stdin
 # Output:
 #   none (Grid is modified)
+# NOTE:
+#   Assumes single '\n' between lines, and ' ' is not in the input
 function utils.grid_readlines() {
   local varname=$1
   declare -p "$varname" &>/dev/null || declare -ga "$varname"
   local -n _grid="$varname"
-  _grid=()
-  readarray _grid
+  local -a _gridlines=()
+  readarray _gridlines
+  local width=$((${#_gridlines[0]} - 1)) #assume a trailing newline will be stripped
+  local height=${#_gridlines[@]}
+  local rowdata
+  _grid=($width $height)
+  for row in ${_gridlines[@]}; do
+    printf -v rowdata "%s" "${row//?/& }"
+    _grid+=($rowdata)
+  done
 }
 
 # Get character from grid at coordinates
@@ -182,9 +194,10 @@ function utils.grid_get() {
   local -n _grid_get_grid=$1
   local x=$2
   local y=$3
-  local row=${_grid_get_grid[$y]}
-  local cell=${row:$x:1}
-  res1=$cell
+  local width=${_grid_get_grid[0]}
+  local height=${_grid_get_grid[1]}
+  declare -g res1
+  res1=${_grid_get_grid[2 + $y * $width + $x]}
 }
 
 # Search the grid for a character along a diagonal line
@@ -203,7 +216,8 @@ function utils.grid_indexof() {
   local start_x=${3:-0}
   local start_y=${4:-0}
   local y x c
-  for ((y=start_y,x=start_x; y<${#_grid[@]} && x<${#_grid}; y++, x++)); do
+  local width=${_grid[0]} height=${_grid[1]}
+  for ((y=start_y,x=start_x; y<height && x<width; y++, x++)); do
     utils.grid_get _grid $x $y
     if [[ $res1 == $e ]]; then
       res1=$x
@@ -227,7 +241,8 @@ function utils.grid_find() {
   # Given a coordinate for start_after, generate the next match after that one
   local -i start_after_x=${5:- -1}
   local -i start_after_y=${6:- -1}
-
+  local width=${_grid[0]}
+  local height=${_grid[1]}
   local -i lx ly
   if ((start_after_y >= 0)); then
     ly=$start_after_y
@@ -235,14 +250,14 @@ function utils.grid_find() {
   else
     ly=$subgrid_y_offset
   fi
-  for ((; ly<${#_grid[@]}; ly++)); do
+  for ((; ly<height; ly++)); do
     if ((start_after_x >= 0)); then
       lx=$((start_after_x+1))
       start_after_x=0 # only start_after_x one time
     else
       lx=$subgrid_x_offset
     fi
-    for ((; lx<${#_grid}; lx++)); do
+    for ((; lx<width; lx++)); do
       utils.grid_get _grid lx ly
       if [[ $res1 == $e ]]; then
         res1=$lx
@@ -299,10 +314,12 @@ function utils.grid_findnext() {
     let resume_x=cache[0]+1 resume_y=cache[1] ||:
   else
     let resume_x=-1 resume_y=-1 ||:
+    echo utils.grid_findnext $generator_name 
   fi
-  for ((ly = resume_y >= 0 ? resume_y : subgrid_y_offset; ly<${#_grid[@]}; ly++)); do
+  local width=${_grid[0]} height=${_grid[1]}
+  for ((ly = resume_y >= 0 ? resume_y : subgrid_y_offset; ly<height; ly++)); do
     let resume_y=0 ||:
-    for ((lx = resume_x >= 0 ? resume_x : subgrid_x_offset; lx<${#_grid}; lx++)); do
+    for ((lx = resume_x >= 0 ? resume_x : subgrid_x_offset; lx<width; lx++)); do
       let resume_x=0 ||:
       utils.grid_get _grid lx ly
       if [[ $res1 == $e ]]; then
