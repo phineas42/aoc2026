@@ -20,7 +20,6 @@ IndexGrid.read_lines() {
   line_number=0
   indexgrid=(0 0 0)
   while IFS= read -r _line; do
-    indexgrid[0]=${#_line}
     String.find_all _line $value
     declare -p results
     for result in ${results[@]:1}; do
@@ -28,6 +27,7 @@ IndexGrid.read_lines() {
     done
     ((line_number++)) ||:
   done
+  indexgrid[0]=${#_line}
   indexgrid[1]=$line_number
   indexgrid[2]=$(((${#indexgrid[@]}-3)/2))
 }

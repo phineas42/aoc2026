@@ -2,71 +2,38 @@
 
 . ../lib/aoc2026.sh
 
-IndexGrid.read_lines _grid \# <3.input
-
+ByteGrid.read_lines _grid <3.input
+declare -p _grid
 declare -i square_count=0
-
-while IndexGrid.iter _grid; do
-  # all set points are candidates for upper-left corner of a square
-  ((x1=results[0], y1=results[1])) ||: # all set points are candidates for upper-left corner of a square
-  #echo iter1: $x1,$y1 
-  while IndexGrid.iter _grid $x1 $y1; do
-    #echo "  ${results[0]},${results[1]}"
-    ((x2=results[0], y2=results[1])) ||:
-    if ((x1 == x2 && y1 == y2 )); then
-      continue # skip the first point which always repeats
-    fi
-    #echo "  iter2:" $x2,$y2
-    if ((y1 == y2)); then
-      # an upper-right candidate is located
-      ((x3=x2, y3=(x2-x1)+y2)) ||: # lower right
-      ((x4=x1, y4=y3)) ||: # lower left
-      if IndexGrid.all_set _grid $x3 $y3 $x4 $y4; then
-        ((++square_count))
-        echo "$x1,$y1 - $x3,$y3 sc: $square_count"
-      fi
-    else
-      # y values don't match. no more grid-aligned squares possible for x1,y1 upper-left
-      break
-    fi
-  done
-done
-declare -p square_count
-exit 0
-# Find a candidate upper-left corner row-by-row
-for ((y=0;y<${#grid[@]};y++)); do
-  offset_x=0
-  while true; do
-    utils.string_indexof ${grid[$y]} \# $offset_x
-    if ((res1>-1)); then
-      # A candidate upper-left corner has been selected
-      ((ul_x=res1)) ||:
-      ((ul_y=y)) ||:
-      # Search diagonally from ul to find candidate lr points in grid
-      offset=1
-      while true; do
-        utils.grid_indexof grid \# $((ul_x + $offset)) $((ul_y + $offset))
-        if ((res1>-1)); then
-          ((lr_x=$res1)) ||:
-          ((lr_y=$res2)) ||:
-          ((size=1+$offset+$res3))
-          # ul and lr are now found ... check ur and ul
-          utils.grid_get grid $lr_x $ul_y # fetch upper-right
-          if [[ $res1 == \# ]]; then
-            utils.grid_get grid $ul_x $lr_y # fetch lower-left
-            if [[ $res1 == \# ]]; then
+width=${_grid[0]}
+height=${_grid[1]}
+for ((y1=0;y1<height;y1++)); do
+  for ((x1=0;x1<width;x1++)); do
+    ByteGrid.get_byte _grid $x1 $y1
+    c=${results[0]}
+    if [[ $c == '#' ]]; then
+      # upper-left candidate
+      ((y2=y1)) ||:
+      for ((x2=x1+1; x2<width; x2++)); do
+        ByteGrid.get_byte _grid $x2 $y2
+        c=${results[0]}
+        if [[ $c == '#' ]]; then
+          ((x3=x2, y3=(x2-x1)+y2)) ||: # lower right
+          if ((y3>=height)); then
+            continue
+          fi
+          ByteGrid.get_byte _grid $x3 $y3
+          c=${results[0]}
+          if [[ $c == '#' ]]; then
+            ((x4=x1, y4=y3)) ||: # lower left
+            ByteGrid.get_byte _grid $x4 $y4
+            c=${results[0]}
+            if [[ $c == '#' ]]; then
               ((++square_count))
-              # square of size $size found at $ul_x $ul_y
             fi
           fi
-          offset=$size
-        else
-          break
         fi
       done
-      ((offset_x=$ul_x+1))
-    else
-      break
     fi
   done
 done
