@@ -1,35 +1,31 @@
 #!/usr/bin/env bash
 
-. ../aoc2026.sh
+. ../lib/aoc2026.sh
 
-utils.grid_readlines grid <3.input
+IndexGrid.read_lines _grid \# <3.input
 
-declare -i square_count=0 ||:
+declare -i square_count=0
+y_lim=${_grid[1]}
 
-declare -i corner1_x corner1_y corner2_x corner2_y corner3_x corner3_y corner4_x corner4_y
-declare -i skip delta_u delta_v
-
-# This is a generator
-while utils.grid_findnext "outer_grid" grid \#; do
-  let corner1_x=res1 corner1_y=res2 skip=1 ||:
-  # This is a different generator (skip first cell, since we want matches corresponding to it)
-  while utils.grid_findnext "inner_grid" grid \# $corner_x $corner_y; do
-    if ((skip > 0)); then
-      ((skip--)) ||:
-      continue
+while IndexGrid.iter _grid; do
+  # all set points are candidates for upper-left corner of a square
+  ((x1=results[0], y1=results[1])) ||: # all set points are candidates for upper-left corner of a square
+  #echo iter1: $x1,$y1 
+  while IndexGrid.iter _grid $x1 $y1; do
+    #echo "  ${results[0]},${results[1]}"
+    ((x2=results[0], y2=results[1])) ||:
+    if ((x1 >= x2)); then
+      continue # skip the first point which always repeats, and point2 straight down
     fi
-    let corner2_x=res1 corner2_y=res2 ||:
-    let delta_u=$((corner2_x - corner1_x)) delta_v=$((corner2_y - corner1_y)) ||:
-    let corner3_x=$((corner2_x - delta_v)) corner3_y=$((corner2_y + delta_u)) ||:
-    utils.grid_get grid $corner3_x $corner3_y
-    if [[ $res1 == \# ]]; then
-      let corner4_x=$((corner3_x - delta_u)) corner4_y=$((corner3_y - delta_v)) ||:
-      utils.grid_get grid $corner4_x $corner4_y
-      if [[ $res1 == \# ]]; then
-        # square detected
+    ((delta_u=x2-x1, delta_v=y2-y1)) ||:
+    ((x3=x2 - delta_v, y3=y2 + delta_u)) ||:
+    ((x4=x3 - delta_u, y4=y3 - delta_v)) ||:
+    if ((x3>=0 && x4>=0 && y3<y_lim)); then
+      if IndexGrid.all_set _grid $x3 $y3 $x4 $y4; then
         ((++square_count))
+        echo "$x1,$y1 - $x3,$y3 sc: $square_count"
       fi
     fi
   done
 done
-echo "Square count: $square_count"
+declare -p square_count

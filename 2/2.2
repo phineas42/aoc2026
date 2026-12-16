@@ -1,18 +1,22 @@
 #!/usr/bin/env bash
 
-. ../aoc2026.sh
-utils.histogram_readstring histogram <2.input
-declare -a course=(r o y g b v)
+. ../lib/aoc2026.sh
+Array.read_bytes _bytes <2.input
+Histogram.from_array _histogram _bytes
+Array.extend course r o y g b v
+courselen=6
 declare -a order=(0 5 4 3 2 1)
 declare -i posi=0 d=0 freq i
 for i in ${order[@]}; do
-  cell=${course[i]}
-  ((freq=histogram[$cell])) ||:
+  Array.get course $i
+  cell=${results[0]}
+  Histogram.get _histogram "$cell"
+  freq=${results[0]}
   if ((freq > 0)); then
-    ((d += 6 * freq + i - posi)) ||:
+    ((d += courselen * freq + i - posi)) ||:
     if ((i>posi)); then
       #no wraparound
-      ((d=d-6)) ||:
+      ((d=d-courselen)) ||:
     fi
     posi=i ||:
   fi

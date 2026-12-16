@@ -1,14 +1,16 @@
 #!/usr/bin/env bash
 
-. ../aoc2026.sh
+. ../lib/aoc2026.sh
 
-utils.histogram_readlines counts <1.input
+Histogram.read_lines counts <1.input
 
+declare -i acc c counts key
 acc=1
 for c in {1..3}; do
-  utils.histogram_getmin counts
-  ((acc*=res1)) ||:
-  unset counts[$res1]
+  Histogram.get_min counts
+  key=${results[0]}
+  ((acc*=key)) ||:
+  Histogram.del counts $key
 done
 
-echo $acc
+echo "1.2 Result: $acc"

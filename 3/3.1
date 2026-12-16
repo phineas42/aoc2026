@@ -1,11 +1,38 @@
 #!/usr/bin/env bash
 
-. ../aoc2026.sh
+. ../lib/aoc2026.sh
 
-utils.grid_readlines grid <3.input
+IndexGrid.read_lines _grid \# <3.input
 
-declare -i square_count=0 ||:
+declare -i square_count=0
 
+while IndexGrid.iter _grid; do
+  # all set points are candidates for upper-left corner of a square
+  ((x1=results[0], y1=results[1])) ||: # all set points are candidates for upper-left corner of a square
+  #echo iter1: $x1,$y1 
+  while IndexGrid.iter _grid $x1 $y1; do
+    #echo "  ${results[0]},${results[1]}"
+    ((x2=results[0], y2=results[1])) ||:
+    if ((x1 == x2 && y1 == y2 )); then
+      continue # skip the first point which always repeats
+    fi
+    #echo "  iter2:" $x2,$y2
+    if ((y1 == y2)); then
+      # an upper-right candidate is located
+      ((x3=x2, y3=(x2-x1)+y2)) ||: # lower right
+      ((x4=x1, y4=y3)) ||: # lower left
+      if IndexGrid.all_set _grid $x3 $y3 $x4 $y4; then
+        ((++square_count))
+        echo "$x1,$y1 - $x3,$y3 sc: $square_count"
+      fi
+    else
+      # y values don't match. no more grid-aligned squares possible for x1,y1 upper-left
+      break
+    fi
+  done
+done
+declare -p square_count
+exit 0
 # Find a candidate upper-left corner row-by-row
 for ((y=0;y<${#grid[@]};y++)); do
   offset_x=0
