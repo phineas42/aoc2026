@@ -6,6 +6,7 @@ set -euo pipefail
 LC_ALL=C
 trap 'echo >&2 "Error - exited with status $? at line $LINENO"' ERR
 shopt -s expand_aliases
+declare -ga args=() results=()
 
 _lib_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 

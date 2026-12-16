@@ -1,35 +1,34 @@
 #!/usr/bin/env bash
 
 . ../lib/aoc2026.sh
-
 ByteGrid.read_lines _grid <3.input
-declare -p _grid
+
 declare -i square_count=0
 width=${_grid[0]}
 height=${_grid[1]}
-for ((y1=0;y1<height;y1++)); do
-  for ((x1=0;x1<width;x1++)); do
-    ByteGrid.get_byte _grid $x1 $y1
-    c=${results[0]}
-    if [[ $c == '#' ]]; then
-      # upper-left candidate
-      ((y2=y1)) ||:
-      for ((x2=x1+1; x2<width; x2++)); do
-        ByteGrid.get_byte _grid $x2 $y2
-        c=${results[0]}
-        if [[ $c == '#' ]]; then
-          ((x3=x2, y3=(x2-x1)+y2)) ||: # lower right
-          if ((y3>=height)); then
-            continue
-          fi
-          ByteGrid.get_byte _grid $x3 $y3
-          c=${results[0]}
-          if [[ $c == '#' ]]; then
-            ((x4=x1, y4=y3)) ||: # lower left
-            ByteGrid.get_byte _grid $x4 $y4
-            c=${results[0]}
-            if [[ $c == '#' ]]; then
-              ((++square_count))
+for ((y1=0; y1<height; y1++)); do
+  for ((x1=0; x1<width; x1++)); do
+    # Check Upper-left
+    args=(_grid $x1 $y1) ,,ByteGrid.get_byte
+    if [[ $results == '#' ]]; then
+
+      # Check Upper-Right
+      for ((y2=y1, x2=x1+1; x2<width; x2++)); do
+        args=(_grid $x2 $y2) ,,ByteGrid.get_byte
+        if [[ $results == '#' ]]; then
+
+          # Check Lower-Right
+          if ((y3=y2+x2-x1, y3 < height)); then
+            ((x3=x2))
+            args=(_grid $x3 $y3) ,,ByteGrid.get_byte
+            if [[ $results == '#' ]]; then
+
+              # Check Lower-Left
+              ((x4=x1, y4=y3))
+              args=(_grid $x4 $y4) ,,ByteGrid.get_byte
+              if [[ $results == '#' ]]; then
+                ((++square_count))
+              fi
             fi
           fi
         fi
@@ -38,3 +37,6 @@ for ((y1=0;y1<height;y1++)); do
   done
 done
 echo "Square count: $square_count"
+
+# Square count: 314
+# ./3.1  4.77s user 0.05s system 99% cpu 4.866 total

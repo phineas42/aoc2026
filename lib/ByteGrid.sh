@@ -24,6 +24,21 @@ ByteGrid.get_byte() {
   ((x=$2, y=$3, width=bytegrid[0], i=y*width+x)) ||:
   declare -ga results=(${bytegrid[2]:i:1})
 }
+alias ,,ByteGrid.get_byte=';
+  declare -n _ref_grid="${args[0]}"
+  results=( ${_ref_grid[2]:args[2]*_ref_grid[0]+args[1]:1} )
+'
+
+ByteGrid.get_bytes() {
+  ByteGrid
+  local -i x y i j width numpairs
+  ((numpairs=($# - 1)/2, width=bytegrid[0])) ||:
+  declare -ga results=()
+  for ((j=0; j<numpairs; j++)); do
+    ((x=${@:2*j+1:1}, y=${@:2*j+2:1}, i=y*width+x)) ||:
+    results[j]=${bytegrid[2]:i:1}
+  done
+}
 
 ByteGrid.find_all() {
   ByteGrid
@@ -42,6 +57,23 @@ ByteGrid.find_all() {
     fi
   done
 }
+alias ,,ByteGrid.find=';
+  declare _c=${args[1]}
+  declare -n _ref_grid="${args[0]}" _ref_start="${args[2]}"
+  declare -i _i _width _height _max_i
+  declare -i _x _y _min_x=${args[3]:-0} _min_y=${args[4]:-0}
+  for ((_i=_ref_start, _width=_ref_grid[0], _height=_ref_grid[1], _max_i=${#_ref_grid[2]}; _i < _max_i; ++_i)); do
+    _char=${_ref_grid[2]:_i:1}
+    if [[ "$_c" == "$_char" ]]; then
+      ((_y=_i/_width, _x=_i-_y*_width)) ||:
+      if ((_x >= _min_x && _y >= _min_y)); then
+        ((_ref_start=_i+1))
+        results=($_x $_y)
+        break
+      fi
+    fi
+  done
+  ((_max_i - _i)) '
 
 # Self-test code follows
 if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
