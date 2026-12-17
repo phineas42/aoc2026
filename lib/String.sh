@@ -31,7 +31,7 @@ String.find_all() {
   local -ir strlen=${#string}
   declare -ga results=(0)
   for (( i=start ; i < strlen ; ++i )); do
-    if [[ $value == ${string:$i:1} ]]; then
+    if [[ "$value" == "${string:$i:1}" ]]; then
       results+=($i)
     fi
   done

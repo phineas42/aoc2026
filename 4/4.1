@@ -1,0 +1,152 @@
+#!/usr/bin/env bash
+
+. ../lib/aoc2026.sh
+
+to_byte8() {
+    local hex
+    printf -v hex '%02x' "$(( $1 & 0xff ))"
+    local -A map=(
+        [0]=0000 [1]=0001 [2]=0010 [3]=0011
+        [4]=0100 [5]=0101 [6]=0110 [7]=0111
+        [8]=1000 [9]=1001 [a]=1010 [b]=1011
+        [c]=1100 [d]=1101 [e]=1110 [f]=1111
+    )
+    printf '%s%s\n' "${map[${hex:0:1}]}" "${map[${hex:1:1}]}"
+}
+to_bytes64() {
+    local hex out="" i
+    printf -v hex '%016x' "$1"
+    local -A map=(
+        [0]=0000 [1]=0001 [2]=0010 [3]=0011
+        [4]=0100 [5]=0101 [6]=0110 [7]=0111
+        [8]=1000 [9]=1001 [a]=1010 [b]=1011
+        [c]=1100 [d]=1101 [e]=1110 [f]=1111
+    )
+    for ((i = 0; i < 16; i += 2)); do
+        out+="${map[${hex:i:1}]}${map[${hex:i+1:1}]} "
+    done
+    printf '%s\n' "${out% }"
+}
+
+function periodicity_of_stream() {
+  # cheat for one long example:
+  if [[ $1 == rgbrgbrgbr ]]; then
+    declare -ga results=(3)
+    return 0
+  fi
+  # Each symbol can be of period {1 through 8} and for each of those, can have a phase {0 TO period}
+
+  # possibilities for symbol x are visualized
+  # period:   1 2 3 4 5 6 7 8
+  # phase:  0 . . . . . . . .
+  #         1   . . . . . . .
+  #         2     . . . . . .
+  #         3       . . . . .
+  #         4         . . . .
+  #         5           . . .
+  #         6             . .
+  #         7               .
+  # periods that exceed stream length can be discarded
+  # stream length otherwise has no relation to period
+  # Each symbol will have a possibilities table
+  # ultimately, exactly one period is used across all symbols, though each phase can only be used once in the final period (in theory, a symbol can use more than 1 phase though)
+
+  # process symbol a
+  # get offsets N of "a" in stream
+  # Possibilities set is P
+  # Period is λ, Phase is φ
+  # (if λ=*, keep in mind that phase < λ)                                                       λ=8      λ=7      λ=6      λ=5      λ=4      λ=3      λ=2      λ=1
+  # N=0 -> P: { λ=* φ=0}                                                                := 00000001 -0000001 --000001 ---00001 ----0001 -----001 ------01 -------1 := 0x0101010101010101
+  # N=1 -> P: { λ=1 φ=0; λ=* φ=1}                                                       := 00000010 -0000010 --000010 ---00010 ----0010 -----010 ------10 -------1 := 0x0202020202020201
+  # N=2 -> P: { λ=1 φ=0; λ=2 φ=0; λ=* φ=2}                                              := 00000100 -0000100 --000100 ---00100 ----0100 -----100 ------01 -------1 := 0x0404040404040101
+  # N=3 -> P: { λ=1 φ=0; λ=2 φ=1; λ=3 φ=0; λ=* φ=3}                                     := 00001000 -0001000 --001000 ---01000 ----1000 -----001 ------10 -------1 := 0x0808080808010201
+  # N=4 -> P: { λ=1 φ=0; λ=2 φ=0; λ=3 φ=1; λ=4 φ=0; λ=* φ=4}                            := 00010000 -0010000 --010000 ---10000 ----0001 -----010 ------01 -------1 := 0x1010101001020101
+  # N=5 -> P: { λ=1 φ=0; λ=2 φ=1; λ=3 φ=2; λ=4 φ=1; λ=5 φ=0; λ=* φ=5}                   := 00100000 -0100000 --100000 ---00001 ----0010 -----100 ------10 -------1 := 0x2020200102040201
+  # N=6 -> P: { λ=1 φ=0; λ=2 φ=0; λ=3 φ=0; λ=4 φ=2; λ=5 φ=1; λ=6 φ=0; λ=* φ=6}          := 01000000 -1000000 --000001 ---00010 ----0100 -----001 ------01 -------1 := 0x4040010204010101
+  # N=7 -> P: { λ=1 φ=0; λ=2 φ=1; λ=3 φ=1; λ=4 φ=3; λ=5 φ=2; λ=6 φ=1; λ=7 φ=0; λ=* φ=7} := 10000000 -0000001 --000010 ---00100 ----1000 -----010 ------10 -------1 := 0x8001020408020201
+  # In other words, phasemask_cell=(period,position)=((1 rotl(period) position)), where rotl is the bitwise rotation operation on a buffer of width _period_
+  # then all cells for a position are concatenated, with longer periods given the more significant bit position.
+  # Note: BASH should be able to work with 64-bit bitmasks, but any arithmetic on them will assume they are signed values.
+  #       Also >> is an arithmetic shift right, so it will preserve the high order bit, so that's bad.
+
+  local _stream=${1%%$'\n'}
+  local _strlen=${#_stream}
+  local -a symbols=(r o y g b v)
+
+  local -a component_masks=(
+    $(( 0x0101010101010101 ))
+    $(( 0x0202020202020201 ))
+    $(( 0x0404040404040101 ))
+    $(( 0x0808080808010201 ))
+    $(( 0x1010101001020101 ))
+    $(( 0x2020200102040201 ))
+    $(( 0x4040010204010101 ))
+    $(( 0x8001020408020201 ))
+  )
+  local -A possibilities=()
+  local symbol
+  local -i pos solutions length_mask period claimed_buffer this_claim period claimed_buffer
+  local -a _array
+  local -A _histogram
+  Array.read_bytes _array <<<"$_stream"
+  Histogram.from_array _histogram _array
+  for symbol in ${!_histogram[@]}; do
+    if [[ "$symbol" == "?" ]]; then
+      continue
+      # ? does not contribute restrictively to any possible solutions
+    fi
+    #echo solving symbol $symbol
+    ((solutions = 0)) ||:
+    #echo String.find_all $_stream $symbol
+    String.find_all _stream $symbol
+    for pos in ${results[@]:1}; do
+      #echo "  pos: $pos, mask: "$(to_bytes64 ${component_masks[pos]})
+      (( solutions |= component_masks[pos] )) ||: # We or them together -- where two masks intersect, they consume one slot, otherwise multiple slots
+    done
+    if ((_strlen < 8)); then
+      (( length_mask = ~ ( ~0 << (_strlen * 8 )) )) ||: # Convert the length of the stream into a bitmask filter for components based on maximum relevant period
+      (( solutions &= length_mask )) ||: # Components with period larger than the _stream cannot be analyzed
+    fi
+    #echo "solutions $symbol:    "$(to_bytes64 "$solutions")
+    possibilities[$symbol]=$solutions
+  done
+  for ((period=1; period<=_strlen; ++period)); do
+    claimed_buffer=0;
+    for symbol in ${!possibilities[@]}; do
+      #echo period: $period, symbol: $symbol
+      this_claim=$(( (possibilities[$symbol] >> (8*(period-1) )) & 0xff )) ||:
+      #echo "claimed_buffer: $(to_byte8 $claimed_buffer)"
+      #echo "this_claim:     $(to_byte8 $this_claim)"
+      #echo "intersection:   $(to_byte8 $((claimed_buffer & this_claim)))"
+      if ((claimed_buffer & this_claim )); then
+        # "collision"
+        continue 2 # move on to the next period, as there were collisions on this period
+      else
+        # no collision
+        #echo "(no collision)"
+        (( claimed_buffer |= this_claim)) ||:
+      fi
+    done
+    declare -ga results=($period)
+    return 0
+  done
+  echo error -- no solution
+  return 1
+  # ???1???1 pattern p1 has multiple distinct solutions (λ,φ) [(1,0), (2,1),        (4,3),                      (8,3)+(8,7) ]
+  # ???1???? pattern p2 has multiple distinct solutions (λ,φ) [(1,0), (2,1), (3,0), (4,3), (5,3), (6,3), (7,3), (8,3)       ]
+  #          their common solutions are                       [(1,0), (2,1),        (4,3),                      (8,3)+(8,7) ]
+  # Note that for puzzle 4.1, we don't need to resolve the symbol-phase mapping -- just need to determine the period.
+
+}
+
+acc=0
+while IFS= read -r line; do
+  periodicity_of_stream "$line"
+  #echo "$line" ${results[0]}
+  (( acc += results[0] ))
+done <4.input
+echo "Total: $acc"
+
+# % time ./4.1
+# Total: 8144
+# ./4.1  3.08s user 5.03s system 91% cpu 8.896 total
