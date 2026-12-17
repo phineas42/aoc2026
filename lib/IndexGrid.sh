@@ -13,21 +13,20 @@ alias IndexGrid='declare -p "$1" &>/dev/null || declare -ga "$1"; local -n index
 
 IndexGrid.read_lines() {
   IndexGrid
-  local - IFS LC_ALL value line
+  local - IFS LC_ALL value _line
   local -i line_number
   value=$2
   LC_ALL=C
   line_number=0
   indexgrid=(0 0 0)
   while IFS= read -r _line; do
+    indexgrid[0]=${#_line}
     String.find_all _line $value
-    declare -p results
     for result in ${results[@]:1}; do
       indexgrid+=("$result" "$line_number")
     done
     ((line_number++)) ||:
   done
-  indexgrid[0]=${#_line}
   indexgrid[1]=$line_number
   indexgrid[2]=$(((${#indexgrid[@]}-3)/2))
 }
@@ -65,31 +64,30 @@ IndexGrid.iter() {
     return -1
   fi
 }
+alias ,,IndexGrid.find=';
+  declare -n _ref_grid="${args[0]}" _ref_start="${args[1]}"
+  declare -ga results=()
+  ((_width=_ref_grid[0], _height=_ref_grid[1], _max_i=_ref_grid[2]))
+  declare -i _i _max_i _j _x _y _min_x=${args[2]:-0} _min_y=${args[3]:-0} _max_x=${args[4]:-$_width} _max_y=${args[5]:-$_height}
+  for ((_i=_ref_start, _max_i=_ref_grid[2]; _i < _max_i; ++_i)); do
+    ((_j=3+2*_i, _x=_ref_grid[_j], _y=_ref_grid[_j+1])) ||:
+    if ((_x >= _max_x)); then
+      continue
+    fi
+    if ((_y >= _max_y)); then
+      break
+    fi
+    if ((_x >= _min_x && _y >= _min_y)); then
+      ((_ref_start=_i+1))
+      results=($_x $_y)
+      break
+    fi
+  done
+  ((${#results[@]})) '
 
 IndexGrid.is_set() {
   IndexGrid
   IndexGrid.all_set ${!indexgrid} $1 $2
-#  # Fast forward to test_x and test_y
-#  for (( i=4; i<lengrid; i+=2)); do
-#    y=${indexgrid[$i]}
-#    if ((y > test_y)); then
-#      return 1
-#    fi
-#    if ((y == test_y)); then
-#      for (( ; i<lengrid; i+=2)); do
-#        x=${indexgrid[$i-1]}
-#        y=${indexgrid[$i]}
-#        if ((x == test_x && y == test_y)); then
-#          return 0
-#        fi
-#        if ((y > test_y || x > test_x)); then
-#          return 1
-#        fi
-#      done
-#      return 1 
-#    fi
-#  done
-#  return 1
 }
 
 IndexGrid.all_set() {

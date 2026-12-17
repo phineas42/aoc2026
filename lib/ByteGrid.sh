@@ -75,6 +75,25 @@ alias ,,ByteGrid.find=';
   done
   ((_max_i - _i)) '
 
+#    if args=(_bytegrid \# $x3 $y3 $x4 $y4) ,,ByteGrid.all_set; then}
+alias ,,ByteGrid.all_set=';
+  declare -n _ref_grid="${args[0]}"
+  declare _c=${args[1]}
+  declare -i ret=1
+  for ((_width=_ref_grid[0], _i=2; _i<${#args[@]}; _i+=2)); do
+    ((_x=args[_i], _y=args[_i+1], _j=_y*_width+_x))
+    if ((_x < 0 || _y < 0 )); then
+      ret=0
+      break
+    fi
+    _char=${_ref_grid[2]:_j:1}
+    if [[ "$_c" != "$_char" ]]; then
+      ret=0
+      break
+    fi
+  done
+  ((ret)) '
+
 # Self-test code follows
 if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
   ByteGrid.read_lines _mygrid X <<<$'...\n.X.\n.X.'

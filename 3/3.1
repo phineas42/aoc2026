@@ -1,42 +1,28 @@
 #!/usr/bin/env bash
 
 . ../lib/aoc2026.sh
-ByteGrid.read_lines _grid <3.input
+
+IndexGrid.read_lines _indexgrid1 \# <3.input
+# We duplicate the array so that BASH's internal lastUsed index can be independent between two iterators
+declare -ga _indexgrid2=("${_indexgrid1[@]}")
+ByteGrid.read_lines _bytegrid <3.input
 
 declare -i square_count=0
-width=${_grid[0]}
-height=${_grid[1]}
-for ((y1=0; y1<height; y1++)); do
-  for ((x1=0; x1<width; x1++)); do
-    # Check Upper-left
-    args=(_grid $x1 $y1) ,,ByteGrid.get_byte
-    if [[ $results == '#' ]]; then
-
-      # Check Upper-Right
-      for ((y2=y1, x2=x1+1; x2<width; x2++)); do
-        args=(_grid $x2 $y2) ,,ByteGrid.get_byte
-        if [[ $results == '#' ]]; then
-
-          # Check Lower-Right
-          if ((y3=y2+x2-x1, y3 < height)); then
-            ((x3=x2))
-            args=(_grid $x3 $y3) ,,ByteGrid.get_byte
-            if [[ $results == '#' ]]; then
-
-              # Check Lower-Left
-              ((x4=x1, y4=y3))
-              args=(_grid $x4 $y4) ,,ByteGrid.get_byte
-              if [[ $results == '#' ]]; then
-                ((++square_count))
-              fi
-            fi
-          fi
-        fi
-      done
+width=${_bytegrid[0]}
+height=${_bytegrid[1]}
+declare -i start_i=0 start_j
+while args=(_indexgrid1 start_i) ,,IndexGrid.find; do
+  # Note that start_i has already been incremented from it's previous value
+  ((x1=results[0], y1=results[1], start_j=start_i))
+  while args=(_indexgrid2 start_j $((x1+1)) $y1 $width $((y1+1))) ,,IndexGrid.find; do
+    ((x2=results[0], y2=results[1], x3=x2, y3=y2+x2-x1, x4=x1, y4=y3)) ||:
+    if args=(_bytegrid \# $x3 $y3 $x4 $y4) ,,ByteGrid.all_set; then
+      ((++square_count))
     fi
   done
 done
 echo "Square count: $square_count"
 
 # Square count: 314
-# ./3.1  4.77s user 0.05s system 99% cpu 4.866 total
+# ./3.1_ByteGrid  4.77s user 0.05s system 99% cpu 4.866 total
+# ./3.1_HybridGrids  0.88s user 0.04s system 67% cpu 1.366 total
