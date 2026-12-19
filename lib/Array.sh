@@ -1,7 +1,7 @@
 # Array.sh
 
 [[ -n "${ARRAY_SOURCED:-}" ]] && { return 0 2>/dev/null || exit 0; } || ARRAY_SOURCED=1
-. ${_lib_dir:-.}/Cache.sh
+. "${_lib_dir:-.}"/Cache.sh
 shopt -s expand_aliases
 
 alias Array='declare -p "$1" &>/dev/null || declare -ga "$1"; local -n array="$1"; [[ -v array[0] ]] || array[0]=0 #'
@@ -21,7 +21,7 @@ Array.extend() {
   Array
   shift
   array+=("$@")
-  array[0]=$((array[0] + $#))
+  (( array[0] += $# )) ||:
   declare -ga results=(${array[0]})
 }
 
@@ -35,34 +35,46 @@ Array.iter() {
   Array
   local -i i arraylen
   local cache_key=_${FUNCNAME[1]:-main}_iter_$1
-  if Cache.get $cache_key; then
-    i=$((results[0]+1))
+  if Cache.get "$cache_key"; then
+    (( i = results[0] + 1))
   else
-    i=1
+    (( i = 1 ))
   fi
-  arraylen=${#array[@]}
+  (( arraylen = ${#array[@]} )) #TODO vet the len here
   if ((i < arraylen)); then
     declare -ga results=("${array[i]}")
-    Cache.set $cache_key $i
+    Cache.set "$cache_key" "$i"
     return 0
   else
-    Cache.clear $cache_key
+    Cache.clear "$cache_key"
     return -1
   fi
+}
+
+Array.read_lines() {
+  Array
+  while IFS= read -r line; do
+    array+=($line)
+  done
+  (( array[0] = ${#array[@]} - 1 )) ||:
+}
+
+Array.join() {
+  Array
+  local IFS=''
+  declare -ga results=("${array[*]:1}")
 }
 
 # Create an Array from bytes on stdin. NUL and $'\1' are forbidden bytes.
 Array.read_bytes() {
   Array
-  local - IFS LC_ALL str splitstr
-  LC_ALL=C
-  set -f
-  IFS= read -r -d '' str ||:
+  local - IFS str splitstr
+  IFS= read -rd '' str ||:
   str=${str%$'\n'} # strip up to one trailing newline from input
   splitstr=${str//?/&$'\1'}
   IFS=$'\1'
-  Array.extend "${!array}" $splitstr
-  declare -ga results=(${array[0]})
+  Array.extend "${!array}" $splitstr # Note: $splitstr must not be quoted here
+  declare -ga results=("${array[0]}")
 }
 
 Array.index() {
@@ -73,8 +85,8 @@ Array.index() {
   local -ir arraylen=${array[0]}
   declare -ga results
   for (( i=start ; i < arraylen ; ++i )); do
-    if [[ $value == ${array[$((i+1))]} ]]; then
-      results=($i)
+    if [[ "$value" == "${array[i+1]}" ]]; then
+      results=("$i")
       return
     fi
   done
@@ -89,13 +101,12 @@ function Array.find_all() {
   local -ir arraylen=${array[0]}
   declare -ga results=(0)
   for (( i=start ; i < arraylen ; ++i )); do
-    if [[ $value == ${array[$i]} ]]; then
-      let results[${#results[@]}]=i ||:
+    if [[ "$value" == "${array[i]}" ]]; then
+      (( results[${#results[@]}] = i )) ||:
     fi
   done
-  let results[0]=${#results[@]}-1 ||:
+  (( results[0] = ${#results[@]} - 1 )) ||:
 }
-
 # Self-test code follows
 if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
   Array.New my_array

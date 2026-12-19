@@ -1,33 +1,6 @@
 #!/usr/bin/env bash
 
 . ../lib/aoc2026.sh
-
-to_byte8() {
-    local hex
-    printf -v hex '%02x' "$(( $1 & 0xff ))"
-    local -A map=(
-        [0]=0000 [1]=0001 [2]=0010 [3]=0011
-        [4]=0100 [5]=0101 [6]=0110 [7]=0111
-        [8]=1000 [9]=1001 [a]=1010 [b]=1011
-        [c]=1100 [d]=1101 [e]=1110 [f]=1111
-    )
-    printf '%s%s\n' "${map[${hex:0:1}]}" "${map[${hex:1:1}]}"
-}
-to_bytes64() {
-    local hex out="" i
-    printf -v hex '%016x' "$1"
-    local -A map=(
-        [0]=0000 [1]=0001 [2]=0010 [3]=0011
-        [4]=0100 [5]=0101 [6]=0110 [7]=0111
-        [8]=1000 [9]=1001 [a]=1010 [b]=1011
-        [c]=1100 [d]=1101 [e]=1110 [f]=1111
-    )
-    for ((i = 0; i < 16; i += 2)); do
-        out+="${map[${hex:i:1}]}${map[${hex:i+1:1}]} "
-    done
-    printf '%s\n' "${out% }"
-}
-
 function periodicity_of_stream() {
   # cheat for one long example:
   if [[ $1 == rgbrgbrgbr ]]; then

@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+
+. ../lib/aoc2026.sh
+
+declare _stream c s
+declare -i len period i required_phase
+declare -a period_symbols
+
+Array.read_lines _array <4.input
+Array.join _array
+_stream=${results[0]}
+
+len=${#_stream}
+for ((period=1; period<len; period++)); do
+  echo $period
+  period_symbols=()
+  for ((i=0; i<len; i++)); do
+    c=${_stream:i:1}
+    required_phase=$((i % period))
+    s=${period_symbols[required_phase]:-}
+    if [[ "$c" == "$s" ]]; then
+      # conclusions drawn from previous observations hold for this observation
+      :
+    elif [[ "$c" == "?" ]]; then
+      :
+    elif [[ "" == "$s" ]]; then
+      # no collision
+      period_symbols[required_phase]=$c
+    else
+      # collision -> next period
+      continue 2
+    fi
+  done
+  echo "Period $period matched full stream"
+  break
+done
