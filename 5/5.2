@@ -1,0 +1,137 @@
+#!/usr/bin/env bash
+
+. ../lib/aoc2026.sh
+
+op_append() {
+  local -ri arg=$1
+  local -ri start_state=$2
+  declare -gi result
+  if [[ "$start_state" == "0" ]]; then
+    result=$arg
+  else
+    result="$start_state$arg"
+  fi
+}
+
+op_mul() {
+  local -ri arg=$1
+  local -ri start_state=$2
+  declare -gi result
+  result=$((start_state * arg))
+}
+
+op_div() {
+  local -ri arg=$1
+  local -ri start_state=$2
+  declare -gi result
+  result=$((start_state / arg))
+}
+
+op_replace() {
+  local -ri arg_from=$1
+  local -ri arg_to=$2
+  local -ri start_state=$3
+  declare -gi result
+  result=${start_state//$arg_from/$arg_to}
+}
+
+op_oct() {
+  local -ri start_state=$1
+  declare -gi result
+  printf -v result "%o" $start_state
+}
+op_bksp() {
+  local -ri start_state=$1
+  declare -gi result
+  if ((${#start_state} == 1)); then
+    result=0
+  else
+    result=${start_state%?}
+  fi
+}
+
+read -a buttons <5.input
+declare -p buttons
+declare -a cmds=()
+for button in ${buttons[@]}; do
+  if [[ "$button" =~ ^\[([[:digit:]]*)(/|\*|bksp|oct|->)?([[:digit:]]*)\]$ ]]; then
+    op=${BASH_REMATCH[2]}
+    case "$op" in
+      "")
+        # literal/append
+        A=${BASH_REMATCH[1]}
+        cmds+=("op_append $A")
+        ;;
+      "*")
+        # multiply
+        A=${BASH_REMATCH[3]}
+        cmds+=("op_mul $A")
+        ;;
+      "/")
+        # divide
+        A=${BASH_REMATCH[3]}
+        cmds+=("op_div $A")
+        ;;
+      "->")
+        # replace
+        A=${BASH_REMATCH[1]}
+        B=${BASH_REMATCH[3]}
+        cmds+=("op_replace $A $B")
+        ;;
+      "oct")
+        # octal
+        cmds+=("op_oct")
+        ;;
+      "bksp")
+        # backspace
+        cmds+=("op_bksp")
+        ;;
+      *)
+        echo unknown op: "$op"
+        exit 1
+        ;;
+    esac
+  else
+    echo failed to parse $button
+    exit 1
+  fi
+done
+
+
+
+declare -i acc=0
+declare -p cmds
+declare -a oldstates=() _states=([0]=) _newstates=()
+for round in {1..10000}; do
+  echo new states to test this round: ${#_states[@]}
+  for state in ${!_states[@]}; do
+    for cmd in "${cmds[@]}"; do
+      $cmd $state
+      if (($result > 9999)) || [[ -v _oldstates[$result] || -v _states[$result] || -v _newstates[$result] ]]; then
+        continue
+      fi
+      _newstates[result]=
+    done
+  done
+
+  # Promote _states to _oldstates
+  for state in ${!_states[@]}; do
+    _oldstates[state]=
+    ((acc += state)) ||:
+  done
+  _states=()
+
+  if ((${#_newstates[@]} == 0)); then
+    break
+  fi
+  echo Round $round yielded ${#_newstates[@]} new states
+
+  # Promote _newstates to _states
+  for state in ${!_newstates[@]}; do
+    _states[$state]=
+  done
+  _newstates=()
+
+done
+
+Echo states: $acc
