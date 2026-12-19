@@ -93,6 +93,30 @@ Array.index() {
   results=(-1)
 }
 
+Array.contains() {
+  Array
+  local -r value=$2
+  local -ir start=${3:-0}
+  local -i i
+  local -ir arraylen=${array[0]}
+  for (( i=start ; i < arraylen ; ++i )); do
+    if [[ "$value" == "${array[i+1]}" ]]; then
+      return 0
+    fi
+  done
+  return -1
+}
+
+Array.sum() {
+  Array
+  local -i acc=0
+  local -ir arraylen=${array[0]}
+  for (( i=1; i<= arraylen; ++i)); do
+    ((acc+=${array[i]})) ||:
+  done
+  declare -ga results=($acc)
+}
+
 function Array.find_all() {
   Array
   local -r value=$2
