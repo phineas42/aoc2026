@@ -1,0 +1,111 @@
+#!/usr/bin/env bash
+
+. ../lib/aoc2026.sh
+
+# determine 4 corners (only nodes that are only doubly-connected)
+# find single node that is equidistant to all corners
+# if square is 41x41, that distance is 40
+
+declare -a connections
+declare -a connection_counts
+declare -a rights
+declare -i left right
+
+list_contains() {
+  for token in $1; do
+    if [[ "$token" == "$2" ]]; then
+      return 0
+    fi
+  done
+  return 1
+}
+
+has_connection() {
+  if [[ -v connections[$1] ]] && list_contains "${connections[$1]}" $2; then
+    return 0
+  fi
+  return 1
+}
+
+add_connection() {
+  if has_connection $1 $2; then
+    return 0
+  fi
+  if [[ -v connections[$1] ]]; then
+    connections[$1]+=" $2"
+    ((connection_counts[$1] += 1))
+  else
+    connections[$1]="$2"
+    ((connection_counts[$1] = 1))
+  fi
+}
+
+add_connections() {
+  add_connection $1 $2
+  add_connection $2 $1
+}
+
+while IFS= read -r line; do
+  if [[ "$line" =~ ^([[:digit:]]+)-([[:digit:]]+)(,([[:digit:]]+))?(,([[:digit:]]+))?(,([[:digit:]]+))?$ ]]; then
+    left=${BASH_REMATCH[1]}
+    rights=(${BASH_REMATCH[2]} ${BASH_REMATCH[4]} ${BASH_REMATCH[6]} ${BASH_REMATCH[8]})
+    for right in ${rights[@]}; do
+      add_connections $left $right
+    done
+  fi
+done <6.input
+
+declare -a corners
+for id in ${!connection_counts[@]}; do
+  count=${connection_counts[id]}
+  if (($count == 2)); then
+    corners+=($id)
+  fi
+done
+
+declare -i id d node connection
+declare -a c0_distances c1_distances c2_distances c3_distances
+declare -a staged_nodes new_nodes
+
+# we really don't need all 4 corners. 2 is probably enough. 3 is always enough.
+for c in {0..2}; do
+  declare -n c_distances=c${c}_distances
+  d=0
+  id=${corners[c]}
+  staged_nodes=($id)
+  c_distances[$id]=$d
+  while ((${#staged_nodes[@]}>0)); do
+    ((++d))
+    new_nodes=()
+    for node in ${staged_nodes[@]}; do
+      node_connections=${connections[node]}
+      for connection in $node_connections; do
+        if [[ -v c_distances[connection] ]]; then
+          continue
+        fi
+        ((c_distances[connection]=d)) ||:
+        new_nodes+=($connection)
+      done
+    done
+    staged_nodes=("${new_nodes[@]}")
+  done
+done
+
+center_d=$((d/2))
+declare -a potentials=()
+for c in {0..2}; do
+  declare -n c_distances=c${c}_distances
+  for id in ${!c_distances[@]}; do
+    if ((c_distances[id] == center_d)); then
+      if [[ -v potentials[id] ]]; then
+        ((++potentials[id]))
+        if ((potentials[id] == 3)); then
+          echo $id is the center
+          exit 0
+        fi
+      else
+        potentials[id]=1
+      fi
+    fi
+  done
+done
